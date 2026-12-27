@@ -1,0 +1,150 @@
+# 首次启动时用于创建 config.yaml；升级启动时按当前模板重建，保留同名配置项的已有值
+# 热更新：保存后自动应用；重启生效：保存后需重启网站服务
+
+# 服务：重启生效
+server:
+  # 网站和 API 的监听地址，默认仅本机开放 9191 端口
+  listen: "127.0.0.1:9191"
+  # CORS 白名单；同源部署留空，跨源部署填写完整 Origin，如 https://video.example.com
+  allowed_origins: []
+
+# 存储：重启生效
+storage:
+  # 总数据目录，包含媒体、爬虫脚本、日志、备份、临时文件及默认情况下的数据库
+  data_dir: "./data"
+  # 可选数据库目录；留空时跟随 data_dir，文件名为 91.db
+  db_dir: ""
+
+# 日志：重启生效
+logging:
+  # 是否将运行日志写入文件
+  file_enabled: true
+  # 单文件上限和总量上限（MiB）；超限后轮转或清理最旧日志
+  max_file_size_mb: 5
+  max_total_size_mb: 30
+
+# 扫描：重启生效；定时扫描由 nightly 调度，递归不限深度
+scanner:
+  # 扫描的文件扩展名
+  video_extensions: [".mp4", ".mkv", ".mov", ".webm", ".avi", ".strm"]
+  # 自动清理模式：disabled（默认，禁止自动删除目录记录与本地预览资产）；legacy（旧行为，仅显式启用）
+  cleanup_mode: disabled
+
+# 定时任务：热更新，影响后续调度，不中断正在执行的任务
+nightly:
+  # 停用自动调度；手动执行不受影响
+  disabled: true
+  # 每日启动时间（HH:mm）和任务时区（IANA 名称）
+  start_time: "01:00"
+  timezone: "Asia/Shanghai"
+
+# 媒体生成：热更新；各类并发数独立，所有来源共享，范围 1–5
+generation:
+  # 硬件加速封面和预览生成；自动检测 VAAPI / NVIDIA / Rockchip MPP+RGA，不支持的视频回退 CPU
+  use_gpu: false
+  thumbnail_concurrency: 1
+  preview_concurrency: 1
+  fingerprint_concurrency: 1
+
+# 预览：enabled 热更新，其余字段重启后用于后续生成
+preview:
+  # 控制预览生成和卡片预览；封面不受影响
+  enabled: true
+  # 已安装的 ffmpeg / ffprobe 命令名或绝对路径
+  ffmpeg_path: "ffmpeg"
+  ffprobe_path: "ffprobe"
+  # 单个 ffmpeg 进程的线程数，范围 1–16
+  ffmpeg_threads: 1
+  # 预览宽度（像素）；已有预览不会自动重新生成。
+  width: 480
+
+# 视频中转：重启生效
+proxy:
+  # 允许播放器强制请求服务端中转；关闭后，支持直链的网盘仍使用跳转
+  allow_forced_relay: true
+
+# 下载：重启生效
+remote_upload:
+  # 直链、在线源和 Telegram 导入保留的磁盘空间（字节），默认 1 GiB
+  disk_reserve_bytes: 1073741824
+  # 直链下载正文连续无数据的超时时间（秒）
+  idle_timeout_seconds: 120
+
+# 脚本驱动在线源：路径相对本配置文件所在目录，浏览和播放不自动下载入库
+online_sources: []
+
+# Telegram：热更新
+telegram:
+  # Go 后端通过 MTProto 直接连接 Telegram；配置保存后自动重连
+  enabled: false
+  # 从 my.telegram.org 的 API development tools 获取
+  api_id: 0
+  api_hash: ""
+  # 视频与会话目录；留空使用 storage.data_dir 下的 telegram/
+  storage_directory: ""
+  # BotFather 提供的机器人 Token
+  bot_token: ""
+  # 登录、消息收发和视频下载的代理；留空直连，支持 HTTP/HTTPS、SOCKS5/SOCKS5H 及用户名密码
+  connection_proxy: ""
+  # 允许发送视频的用户 ID；留空时仅响应 /id 等引导消息
+  allowed_user_ids: []
+  # 选填，用于生成机器人回复中的视频链接
+  site_base_url: ""
+  # 单文件上限（字节）；消息未提供有效大小或已超限时，拒绝下载
+  max_file_size_bytes: 4294967296
+  # 同时只下载一个视频；单个视频的并行下载路数（1–8）
+  download_threads: 6
+  # 待处理任务上限、文件获取超时（秒）
+  max_pending_jobs: 100
+  fetch_timeout_seconds: 1800
+  # 后续转存任务使用的网盘和相对目录；网盘留空时仅保存到本地
+  # 转存沿用 nightly 调度，保存不会立即执行转存
+  upload_drive_id: ""
+  upload_directory: "Telegram"
+  # 仅用于 TG 网盘转存，支持 HTTP、HTTPS、SOCKS5、SOCKS5H
+  upload_proxy: ""
+
+# V2 只读资源库：重启生效；数据库由 v2import 在隔离路径生成
+v2:
+  # 留空时不启用 /api/works、/api/collections、/api/subjects、/api/series 只读接口
+  # 填写现有 V2 SQLite 路径（相对配置文件启动目录或绝对路径）
+  database_path: ""
+  # 只读媒体根目录；图片原图、缩略图和作品封面只从该目录按数据库相对路径读取。
+  # 留空时保留 JSON 接口，但图片与封面接口返回 503。禁止配置可写目录或符号链接逃逸。
+  media_root: ""
+  # 明确授权 media_root 下的相对子目录用于管理员试扫及增量导入。留空关闭。
+  # 隔离模式仅允许专用测试目录 v2-ingest-test，需另挂只读测试数据。
+  ingest_root: ""
+  # 单片视频封面帧与时长元数据缓存目录；留空使用 <storage.data_dir>/v2-video-cache。
+  video_cache_dir: ""
+  # 隔离预览默认拒绝未授权的路由和方法，禁用外部任务与账号初始化。
+  # 先在独立临时库预置账号，媒体目录只读挂载，入库仅允许 v2-ingest-test。
+  isolated_preview: false
+  # 自适应播放（浏览器上报能力后按 原画直放/无损转封装/仅音频转码/实时转码 选择）
+  # 与悬停低清短片。以下均为保守默认值，按需开启。
+  playback:
+    # 硬件编码优先（VAAPI/NVENC/RKMPP，失败自动回退软件 x264）；默认关闭。
+    hardware_acceleration: false
+    # 同时运行的转码/封装任务上限（含等待首片的排队）。
+    max_concurrent_transcodes: 1
+    # HLS 成品与悬停短片的统一 LRU 缓存上限与条数；活跃播放不淘汰，按源变化失效。
+    cache_max_bytes: 2147483648
+    cache_max_entries: 2000
+    # 单个 HLS 目标分片时长（秒）与首批分片等待超时（秒，超时降级后重试）。
+    segment_seconds: 4
+    startup_timeout_seconds: 8
+    # 无请求会话的回收时间（秒）。
+    session_idle_seconds: 60
+    # 播放缓存目录；留空使用 <storage.data_dir>/playback/stream-cache。
+    cache_dir: ""
+    # 悬停短片最大边长（像素）与时长（秒），独立低清无声短片，不写观看记录。
+    hover_width: 480
+    hover_seconds: 8
+    # 空闲预热：默认关闭且只生成探测缓存与悬停短片，绝不全库转码。
+    idle_prewarm: false
+    idle_prewarm_max_items: 10
+    idle_prewarm_interval: 60
+
+# 内置前端随应用更新，留空禁用独立下载
+frontend:
+  repository: ""

@@ -1,0 +1,39 @@
+/* --------------------------------------------------------------------------
+   Shared V2 quick/hover preview overlays
+   Bounded silent hover clips are painted over the existing static cover so
+   the card layout, links and return position never move. No raw hover rules.
+   -------------------------------------------------------------------------- */
+.v2-quick-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.v2-video-history-card__cover {
+  position: relative;
+}
+
+/* The library quick-preview hero reuses the existing cover art treatment:
+   a masked strip on the right, while copy and actions stay above it. */
+.v2-inspector-hero > .v2-inspector-preview.v2-inspector-preview {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: 44%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0.92;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 58%);
+  mask-image: linear-gradient(90deg, transparent, #000 58%);
+}
+
+.v2-related-card[data-previewing="true"] .v2-related-card__cover > svg,
+.v2-video-history-card[data-previewing="true"] .v2-video-history-card__cover > svg {
+  opacity: 0;
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="映屿" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="映屿 · 私人媒体库" />
+    <title>映屿</title>
+    <!--
+      在 React 挂载前把配色偏好解析为 <html data-theme>，避免深浅主题闪烁。
+      默认「跟随系统」；手动选择白色/黑色后持久化覆盖。真实解析在 main.tsx 继续接管。
+    -->
+    <script>
+      (function () {
+        var pref = "auto";
+        var legacy = null;
+        try {
+          pref = localStorage.getItem("video-site:theme-pref") || "auto";
+          legacy = localStorage.getItem("video-site:theme");
+        } catch (e) {}
+        if (pref !== "light" && pref !== "dark" && pref !== "auto") pref = "auto";
+        if (legacy === "pink" || legacy === "sky") legacy = "light";
+        var dark = false;
+        try {
+          dark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        } catch (e) {}
+        var resolved = pref === "auto" ? (dark ? "dark" : "light") : pref;
+        document.documentElement.setAttribute("data-theme", resolved);
+        document.documentElement.setAttribute("data-theme-pref", pref);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

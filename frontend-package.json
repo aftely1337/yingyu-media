@@ -1,0 +1,7 @@
+{
+  "formatVersion": 1,
+  "name": "yingyu-media-web",
+  "bundledOnly": true,
+  "apiMin": "1.0.0",
+  "apiMaxExclusive": "2.0.0"
+}

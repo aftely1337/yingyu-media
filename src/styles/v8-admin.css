@@ -1,0 +1,1104 @@
+/* ==========================================================================
+   91 · V8 中性黑白视觉 · 管理后台 / 登录 / 加载过渡（作用域覆盖）
+   --------------------------------------------------------------------------
+   目标：把整个管理后台（侧栏、顶部操作、页面头、表格、表单、弹窗、空态、
+   移动端抽屉、登录与登录检查过渡）统一到 V8 前台的中性黑白体系。
+   - 只写样式覆盖，不改后台业务、权限、菜单项与接口调用。
+   - 复用 v8-neutral.css 的 --v2-* 主题令牌（含 system / manual 深浅切换），
+     并把后台沿用的通用令牌（--bg-* / --text-* / --radius-* 等）在后台作用域内
+     映射到 V8 令牌，原有 admin.css 的组件规则随即跟随。
+   - 不改表格、侧栏与弹窗的密度和可操作空间：仅收敛圆角、阴影、边框与配色。
+   - 选择器均以 .admin-shell / .admin-login / .admin-loading-screen /
+     .admin-modal-backdrop 作用域开头，优先级高于按需加载的 admin.css。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 作用域令牌映射（通用令牌 → V8 令牌）
+   -------------------------------------------------------------------------- */
+.admin-shell,
+.admin-login,
+.admin-loading-screen,
+.admin-modal-backdrop {
+  --bg-page: var(--v2-bg);
+  --bg-surface: var(--v2-surface);
+  --bg-elevated: var(--v2-surface-2);
+  --bg-sunken: var(--v2-field-bg);
+  --bg-skeleton: var(--v2-surface-3);
+  --bg-overlay: var(--v2-backdrop);
+  --bg-hover: var(--v2-hover-bg);
+
+  --glass-nav: var(--v2-header-bg);
+  --glass-card: var(--v2-surface);
+
+  --border-subtle: var(--v2-line-soft);
+  --border-default: var(--v2-line);
+  --border-strong: var(--v2-line-strong);
+  --border-accent: color-mix(in srgb, var(--v2-ink) 34%, transparent);
+
+  --text-strong: var(--v2-ink);
+  --text-default: var(--v2-ink-2);
+  --text-muted: var(--v2-ink-3);
+  --text-faint: var(--v2-ink-3);
+  --text-disabled: var(--v2-ink-4);
+  --text-on-accent: var(--v2-bg);
+
+  /* V8 前台的主操作是墨色反相（浅色黑底白字 / 深色白底黑字），
+     不使用饱和主色铺满按钮；强调色只留给进度、选中下划线与少量状态。 */
+  --accent: var(--v2-ink);
+  --accent-hover: color-mix(in srgb, var(--v2-ink) 86%, var(--v2-bg));
+  --accent-strong: var(--v2-ink);
+  --accent-soft: color-mix(in srgb, var(--v2-ink) 8%, transparent);
+  --accent-softer: color-mix(in srgb, var(--v2-ink) 4%, transparent);
+
+  --danger: var(--v2-danger);
+  --danger-soft: color-mix(in srgb, var(--v2-danger) 12%, transparent);
+  --success: var(--v2-ink-2);
+  --success-soft: color-mix(in srgb, var(--v2-ink-2) 11%, transparent);
+  --warning: var(--v2-accent);
+  --warning-soft: var(--v2-accent-soft);
+  --info: var(--v2-ink-3);
+  --info-soft: color-mix(in srgb, var(--v2-ink-3) 13%, transparent);
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+
+  --shadow-sm: none;
+  --shadow-md: var(--v2-shadow-sm);
+  --shadow-lg: var(--v2-shadow-md);
+  --shadow-xl: var(--v2-shadow-lg);
+  --shadow-selected: 0 0 0 1px var(--v2-line-strong);
+
+
+  font-family: var(--v2-font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.admin-shell,
+.admin-login {
+  color: var(--v2-ink-2);
+}
+
+.admin-shell h1,
+.admin-shell h2,
+.admin-shell h3,
+.admin-shell h4,
+.admin-shell h5,
+.admin-shell h6,
+.admin-login h1,
+.admin-login h2,
+.admin-login h3 {
+  font-family: var(--v2-font-sans);
+}
+
+/* 页面底色：后台与登录页都用 V8 的纯色页面底，不再叠加装饰层。 */
+.admin-shell,
+.admin-login,
+.admin-loading-screen {
+  background: var(--v2-bg);
+}
+
+/* --------------------------------------------------------------------------
+   2. 侧栏与导航（桌面固定侧栏 + 手机抽屉同源）
+   -------------------------------------------------------------------------- */
+.admin-shell {
+  --admin-sidebar-width: 216px;
+  color: var(--v2-ink-2);
+}
+
+.admin-shell .admin-sidebar {
+  background: transparent;
+  border-right: 1px solid var(--v2-line-soft);
+  padding: 18px 12px;
+}
+
+.admin-shell .admin-sidebar .v8-admin-brand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 0 0 4px;
+  padding: 2px 6px 16px;
+  border-bottom: 1px solid var(--v2-line-soft);
+}
+
+.admin-shell .admin-sidebar .v8-admin-brand__mark,
+.v8-brand-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  background: var(--v2-ink);
+  color: var(--v2-bg);
+  font-family: var(--v2-font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.v8-brand-mark--lg {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  font-size: 17px;
+}
+
+.admin-shell .admin-sidebar .v8-admin-brand__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-shell .admin-sidebar .v8-admin-brand__copy b {
+  color: var(--v2-ink);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.admin-shell .admin-sidebar .v8-admin-brand__copy em {
+  color: var(--v2-ink-3);
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+}
+
+.admin-shell .admin-nav {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  gap: 18px;
+  padding: 16px 0 12px;
+}
+
+.admin-shell .admin-nav__group {
+  gap: 2px;
+}
+
+.admin-shell .admin-nav__group-label {
+  padding: 4px 10px 6px;
+  color: var(--v2-ink-3);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.admin-shell .admin-nav__link {
+  align-self: stretch;
+  width: 100%;
+  max-width: none;
+  min-height: 36px;
+  padding: 7px 10px;
+  gap: 10px;
+  justify-content: flex-start;
+  border: 0;
+  border-radius: 6px;
+  color: var(--v2-ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-shell .admin-nav__group > .admin-nav__link + .admin-nav__link {
+  margin-top: 0;
+}
+
+.admin-shell .admin-nav__group > .admin-nav__link + .admin-nav__link::after {
+  content: none;
+  display: none;
+}
+
+.admin-shell .admin-nav__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--v2-ink-3);
+}
+
+.admin-shell .admin-nav__text {
+  display: block;
+  gap: 0;
+}
+
+.admin-shell .admin-nav__title {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: 0;
+}
+
+.admin-shell .admin-nav .admin-nav__link.is-active {
+  background: var(--v2-ink);
+  color: var(--v2-bg);
+  border: 0;
+  box-shadow: none;
+}
+
+.admin-shell .admin-nav .admin-nav__link.is-active .admin-nav__title {
+  color: var(--v2-bg);
+  font-weight: 600;
+}
+
+.admin-shell .admin-nav .admin-nav__link.is-active .admin-nav__icon {
+  background: transparent;
+  border: 0;
+  color: var(--v2-bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-shell .admin-nav .admin-nav__link:hover {
+    background: var(--v2-hover-bg);
+    color: var(--v2-ink);
+    border: 0;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .admin-shell .admin-nav .admin-nav__link:hover .admin-nav__icon {
+    background: transparent;
+    border: 0;
+    color: var(--v2-ink-2);
+  }
+
+  .admin-shell .admin-nav .admin-nav__link.is-active:hover {
+    background: var(--v2-ink);
+    color: var(--v2-bg);
+  }
+
+  .admin-shell .admin-nav .admin-nav__link.is-active:hover .admin-nav__icon {
+    color: var(--v2-bg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. 顶部全局操作与配色菜单
+   -------------------------------------------------------------------------- */
+.admin-shell .admin-global-actions {
+  top: 20px;
+  right: 28px;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--v2-line);
+  border-radius: 8px;
+  background: var(--v2-surface);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.admin-shell .admin-global-action {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--v2-ink-2);
+}
+
+.admin-shell .admin-global-action.is-active {
+  color: var(--v2-ink);
+  background: var(--v2-hover-bg);
+  border: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-shell .admin-global-action:hover:not(:disabled) {
+    color: var(--v2-ink);
+    background: var(--v2-hover-bg);
+    border: 0;
+  }
+
+  .admin-shell .admin-global-action--danger:hover:not(:disabled) {
+    color: var(--v2-danger);
+    background: color-mix(in srgb, var(--v2-danger) 12%, transparent);
+    border: 0;
+  }
+}
+
+.admin-shell .admin-global-action:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* 配色三选一：与 V8 前台顶栏菜单同款（跟随系统 / 白色 / 黑色）。 */
+.admin-shell .admin-global-actions .v8-theme-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 140;
+  width: 272px;
+  padding: 8px;
+  border: 1px solid var(--v2-pop-line);
+  border-radius: 10px;
+  background: var(--v2-pop-bg);
+  color: var(--v2-pop-ink);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18);
+  text-align: left;
+}
+
+html[data-theme="dark"] .admin-shell .admin-global-actions .v8-theme-menu {
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+
+.admin-shell .admin-global-actions .v8-theme-menu__head {
+  margin: 4px 8px 6px;
+  color: var(--v2-ink-3);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.admin-shell .admin-global-actions .v8-theme-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-shell .admin-global-actions .v8-theme-opt:hover {
+    background: var(--v2-pop-hover);
+  }
+}
+
+.admin-shell .admin-global-actions .v8-theme-opt.is-on .v8-theme-opt__txt b {
+  font-weight: 650;
+}
+
+.admin-shell .admin-global-actions .v8-theme-opt__txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.admin-shell .admin-global-actions .v8-theme-opt__txt b {
+  color: var(--v2-pop-ink);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.admin-shell .admin-global-actions .v8-theme-opt__txt small {
+  color: var(--v2-ink-3);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.admin-shell .admin-global-actions .v8-theme-opt__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--v2-accent);
+}
+
+.admin-shell .admin-global-actions .v8-theme-menu__note {
+  margin: 6px 8px 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--v2-line-soft);
+  color: var(--v2-ink-4);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+/* --------------------------------------------------------------------------
+   4. 主内容区、页面头与通用表面
+   -------------------------------------------------------------------------- */
+.admin-shell .admin-main {
+  padding: 76px 32px 32px;
+  background: transparent;
+}
+
+.admin-shell .admin-current-page-header {
+  margin-bottom: 20px;
+}
+
+.admin-shell .admin-page__title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.admin-shell .admin-page__actions {
+  gap: 8px;
+}
+
+.admin-shell .admin-card {
+  border: 1px solid var(--v2-line-soft);
+  border-radius: 8px;
+  background: var(--v2-surface);
+  box-shadow: none;
+}
+
+.admin-shell .admin-card__title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* 页面内所有旧阴影/玻璃/大圆角在后台统一收敛为 V8 的扁平语言。 */
+.admin-shell .admin-create-fab {
+  border: 1px solid var(--v2-line);
+  border-radius: 8px;
+  background: var(--v2-surface);
+  box-shadow: var(--v2-shadow-md);
+}
+
+.admin-shell .admin-btn.admin-create-fab {
+  background: var(--v2-surface);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-shell .admin-btn.admin-create-fab:hover:not(:disabled) {
+    border-color: var(--v2-line-strong);
+    background: var(--v2-surface-2);
+  }
+}
+
+/* 按钮：V8 的克制矩形与墨色主操作 */
+.admin-shell .admin-btn,
+.admin-login .admin-btn {
+  gap: 6px;
+  border: 1px solid var(--v2-line);
+  border-radius: 6px;
+  background: var(--v2-surface);
+  color: var(--v2-ink-2);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-shell .admin-btn:hover:not(:disabled),
+  .admin-login .admin-btn:hover:not(:disabled) {
+    border-color: var(--v2-line-strong);
+    background: var(--v2-surface-2);
+    color: var(--v2-ink);
+    box-shadow: none;
+  }
+}
+
+.admin-shell .admin-btn:focus-visible,
+.admin-login .admin-btn:focus-visible {
+  outline: 2px solid var(--v2-ink);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.admin-shell .admin-btn.is-primary,
+.admin-login .admin-btn.is-primary {
+  border-color: var(--v2-ink);
+  background: var(--v2-ink);
+  color: var(--v2-bg);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-shell .admin-btn.is-primary:hover:not(:disabled),
+  .admin-login .admin-btn.is-primary:hover:not(:disabled) {
+    border-color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-ink) 86%, var(--v2-bg));
+    color: var(--v2-bg);
+    filter: none;
+    box-shadow: none;
+  }
+}
+
+.admin-shell .admin-btn.is-danger,
+.admin-login .admin-btn.is-danger {
+  border-color: color-mix(in srgb, var(--v2-danger) 40%, transparent);
+  background: color-mix(in srgb, var(--v2-danger) 12%, transparent);
+  color: var(--v2-danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-shell .admin-btn.is-danger:hover:not(:disabled) {
+    border-color: var(--v2-danger);
+    background: color-mix(in srgb, var(--v2-danger) 18%, transparent);
+    color: var(--v2-danger);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. 表格 / 状态 / 表单
+   -------------------------------------------------------------------------- */
+.admin-shell .admin-table {
+  border: 1px solid var(--v2-line-soft);
+  border-radius: 8px;
+  background: var(--v2-surface);
+}
+
+.admin-shell .admin-table th {
+  background: var(--v2-surface-2);
+  color: var(--v2-ink-3);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.admin-shell .admin-table th,
+.admin-shell .admin-table td {
+  border-bottom: 1px solid var(--v2-line-soft);
+}
+
+.admin-shell .admin-status {
+  background: var(--v2-surface-2);
+  color: var(--v2-ink-3);
+  border-radius: 999px;
+}
+
+.admin-shell .admin-status.is-ok { background: var(--success-soft); color: var(--success); }
+.admin-shell .admin-status.is-error { background: var(--danger-soft); color: var(--danger); }
+.admin-shell .admin-status.is-pending { background: var(--warning-soft); color: var(--warning); }
+.admin-shell .admin-status.is-generating { background: var(--info-soft); color: var(--info); }
+
+/* 下载任务中心等新面板里的状态色也跟随 V8 令牌，不保留旧版硬编码绿/红。 */
+.admin-shell .admin-v2-task-badge.is-completed { color: var(--success); }
+.admin-shell .admin-v2-task-badge.is-failed { color: var(--danger); }
+.admin-shell .admin-v2-task-row__error { color: var(--danger); }
+
+.admin-shell .admin-generation-state.is-queued {
+  background: var(--v2-surface-2);
+  color: var(--v2-ink-3);
+}
+
+.admin-shell .admin-form__row label {
+  color: var(--v2-ink-2);
+  font-weight: 500;
+}
+
+.admin-shell .admin-form__row :is(input, select, textarea),
+.admin-login .admin-form__row input {
+  border: 1px solid var(--v2-line);
+  border-radius: 6px;
+  background: var(--v2-field-bg);
+  color: var(--v2-ink);
+}
+
+.admin-shell .admin-form__row :is(input, select, textarea):focus,
+.admin-login .admin-form__row input:focus {
+  outline: none;
+  border-color: var(--v2-ink);
+  box-shadow: 0 0 0 3px var(--v2-accent-soft);
+}
+
+.admin-shell .admin-form__row input.is-invalid,
+.admin-login .admin-form__row input.is-invalid {
+  border-color: var(--v2-danger);
+}
+
+.admin-shell .admin-form__row input::placeholder,
+.admin-login .admin-form__row input::placeholder {
+  color: var(--v2-ink-4);
+}
+
+/* --------------------------------------------------------------------------
+   6. 空态：中性图标 + 文字，去掉插画贴图与虚线大框叠层
+   -------------------------------------------------------------------------- */
+.admin-shell .admin-empty-visual {
+  gap: 12px;
+  color: var(--v2-ink-3);
+}
+
+.admin-shell .admin-empty-visual__media {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--v2-surface-2);
+  color: var(--v2-ink-3);
+}
+
+.admin-shell .admin-empty-visual__image {
+  display: none;
+}
+
+.admin-shell .admin-empty-visual__text {
+  color: var(--v2-ink-3);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.admin-shell .admin-empty-state {
+  border: 1px dashed var(--v2-line);
+  border-radius: 8px;
+  color: var(--v2-ink-3);
+}
+
+/* --------------------------------------------------------------------------
+   7. 弹窗、确认框与下拉菜单（portal 挂在 body 下）
+   -------------------------------------------------------------------------- */
+.admin-modal-backdrop {
+  background: var(--v2-backdrop);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.admin-modal-backdrop .admin-modal {
+  border: 1px solid var(--v2-line);
+  border-radius: 10px;
+  background: var(--v2-surface);
+  color: var(--v2-ink-2);
+  box-shadow: var(--v2-shadow-lg);
+}
+
+.admin-modal-backdrop .admin-modal__header {
+  background: var(--v2-surface);
+  border-bottom: 1px solid var(--v2-line-soft);
+  color: var(--v2-ink);
+  font-weight: 650;
+}
+
+.admin-modal-backdrop .admin-modal__footer {
+  background: var(--v2-surface);
+  border-top: 1px solid var(--v2-line-soft);
+}
+
+.admin-modal-backdrop .admin-modal__body {
+  color: var(--v2-ink-2);
+}
+
+.admin-modal-backdrop .admin-modal__header .admin-btn {
+  border-color: transparent;
+  background: transparent;
+  color: var(--v2-ink-3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-modal-backdrop .admin-modal__header .admin-btn:hover:not(:disabled) {
+    background: var(--v2-hover-bg);
+    color: var(--v2-ink);
+  }
+}
+
+.admin-modal-backdrop .admin-btn {
+  border: 1px solid var(--v2-line);
+  border-radius: 6px;
+  background: var(--v2-surface);
+  color: var(--v2-ink-2);
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-modal-backdrop .admin-btn:hover:not(:disabled) {
+    border-color: var(--v2-line-strong);
+    background: var(--v2-surface-2);
+    color: var(--v2-ink);
+    box-shadow: none;
+  }
+}
+
+.admin-modal-backdrop .admin-btn.is-primary {
+  border-color: var(--v2-ink);
+  background: var(--v2-ink);
+  color: var(--v2-bg);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-modal-backdrop .admin-btn.is-primary:hover:not(:disabled) {
+    border-color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-ink) 86%, var(--v2-bg));
+    color: var(--v2-bg);
+    filter: none;
+  }
+}
+
+.admin-modal-backdrop .admin-btn.is-danger {
+  border-color: color-mix(in srgb, var(--v2-danger) 40%, transparent);
+  background: color-mix(in srgb, var(--v2-danger) 12%, transparent);
+  color: var(--v2-danger);
+}
+
+.admin-modal-backdrop .admin-form__row label {
+  color: var(--v2-ink-2);
+}
+
+.admin-modal-backdrop .admin-form__row :is(input, select, textarea) {
+  border: 1px solid var(--v2-line);
+  border-radius: 6px;
+  background: var(--v2-field-bg);
+  color: var(--v2-ink);
+}
+
+.admin-modal-backdrop .admin-form__row :is(input, select, textarea):focus {
+  outline: none;
+  border-color: var(--v2-ink);
+  box-shadow: 0 0 0 3px var(--v2-accent-soft);
+}
+
+.admin-modal-backdrop .admin-table {
+  border-color: var(--v2-line-soft);
+  background: var(--v2-surface);
+}
+
+/* 确认弹窗等强制扁平卡片保持边框可辨识 */
+.admin-modal-backdrop .admin-modal.admin-modal--confirm,
+.admin-modal-backdrop .admin-modal.admin-modal--delete-confirm,
+.admin-modal-backdrop .admin-modal.admin-modal--release-notes {
+  border: 1px solid var(--v2-line);
+  background: var(--v2-surface);
+  box-shadow: var(--v2-shadow-lg);
+}
+
+/* --------------------------------------------------------------------------
+   8. 配置面板：文本、下划线页签与悬浮保存条统一到 V8 中性
+   -------------------------------------------------------------------------- */
+.admin-shell .admin-config-page {
+  --admin-config-primary: var(--v2-ink);
+}
+
+.admin-shell .admin-config-meta {
+  color: var(--v2-ink-3);
+  font-family: var(--v2-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+
+.admin-shell .admin-config-meta::before {
+  color: var(--v2-ink-3);
+}
+
+.admin-shell .admin-config-section-nav,
+.admin-shell .admin-config-tabs {
+  border-bottom-color: var(--v2-line-soft);
+}
+
+/* --------------------------------------------------------------------------
+   9. 登录页与登录检查过渡
+   -------------------------------------------------------------------------- */
+.admin-login {
+  background: var(--v2-bg);
+  color: var(--v2-ink-2);
+  padding: 24px 16px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.admin-login .admin-login__card {
+  width: min(392px, 100%);
+  padding: 28px;
+  border: 1px solid var(--v2-line);
+  border-radius: 10px;
+  background: var(--v2-surface);
+  box-shadow: var(--v2-shadow-sm);
+}
+
+.admin-login__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--v2-line-soft);
+}
+
+.admin-login__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-login__title {
+  margin: 0;
+  color: var(--v2-ink);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.admin-login__subtitle {
+  margin: 0;
+  color: var(--v2-ink-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-login .admin-form {
+  max-width: none;
+  gap: 16px;
+}
+
+.admin-login .admin-form__row {
+  gap: 6px;
+}
+
+.admin-login .admin-form__row label {
+  color: var(--v2-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.admin-login .admin-form__row input {
+  height: 38px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.admin-login .admin-password-input input {
+  padding-right: 42px;
+}
+
+.admin-login .admin-btn.is-primary {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 2px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.admin-login .admin-login__error {
+  margin-top: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--v2-danger) 30%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--v2-danger) 10%, transparent);
+  color: var(--v2-danger);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-loading-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--v2-bg);
+  color: var(--v2-ink-3);
+  font-family: var(--v2-font-sans);
+  font-size: 13px;
+}
+
+.admin-loading-screen__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: var(--v2-ink-3);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-loading-screen .auth-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 320px;
+  padding: 0;
+  color: var(--v2-ink-2);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.admin-loading-screen .admin-btn {
+  border: 1px solid var(--v2-ink);
+  border-radius: 6px;
+  background: var(--v2-ink);
+  color: var(--v2-bg);
+  font-family: var(--v2-font-sans);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-loading-screen .admin-btn:hover:not(:disabled) {
+    border-color: var(--v2-ink);
+    background: color-mix(in srgb, var(--v2-ink) 86%, var(--v2-bg));
+    color: var(--v2-bg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   10. 后台 / 登录页的提示条：与 V8 前台一致的中性浮层
+   -------------------------------------------------------------------------- */
+body:has(.admin-shell) .toast-stack,
+body:has(.admin-login) .toast-stack,
+body:has(.admin-loading-screen) .toast-stack {
+  font-family: var(--v2-font-sans);
+}
+
+body:has(.admin-shell) .toast,
+body:has(.admin-login) .toast,
+body:has(.admin-loading-screen) .toast {
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.24));
+  border-radius: 8px;
+  background: #fbfbf9;
+  color: #141413;
+  box-shadow: 0 12px 32px rgba(20, 20, 19, 0.12);
+  font-size: 13px;
+}
+
+html[data-theme="dark"] body:has(.admin-shell) .toast,
+html[data-theme="dark"] body:has(.admin-login) .toast,
+html[data-theme="dark"] body:has(.admin-loading-screen) .toast {
+  border-color: #2c2c2a;
+  background: #1a1a19;
+  color: #f0efe9;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+body:has(.admin-shell) .toast .toast__close,
+body:has(.admin-login) .toast .toast__close {
+  color: #73726c;
+}
+
+html[data-theme="dark"] body:has(.admin-shell) .toast .toast__close,
+html[data-theme="dark"] body:has(.admin-login) .toast .toast__close {
+  color: #858580;
+}
+
+/* --------------------------------------------------------------------------
+   11. 手机布局：抽屉、顶栏按钮与全局操作
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .admin-shell {
+    background: var(--v2-bg);
+  }
+
+  .admin-shell .admin-mobile-nav-toggle {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--v2-line);
+    border-radius: 8px;
+    background: var(--v2-surface);
+    color: var(--v2-ink-2);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .admin-shell .admin-mobile-nav-toggle.is-open {
+    background: var(--v2-hover-bg);
+    border-color: var(--v2-line);
+    color: var(--v2-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .admin-shell .admin-mobile-nav-toggle:hover {
+      background: var(--v2-hover-bg);
+      border-color: var(--v2-line);
+      color: var(--v2-ink);
+    }
+  }
+
+  .admin-shell .admin-mobile-nav-backdrop {
+    background: var(--v2-backdrop);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .admin-shell .admin-sidebar {
+    width: min(272px, calc(100vw - 32px));
+    padding:
+      calc(60px + env(safe-area-inset-top, 0px))
+      12px
+      calc(16px + env(safe-area-inset-bottom, 0px));
+    background: var(--v2-pop-bg);
+    color: var(--v2-pop-ink);
+    border-right: 1px solid var(--v2-pop-line);
+    box-shadow: var(--v2-shadow-lg);
+  }
+
+  .admin-shell .admin-sidebar .v8-admin-brand {
+    display: flex;
+    margin: 0 0 6px;
+    padding: 4px 8px 14px;
+    border-bottom-color: var(--v2-pop-line);
+  }
+
+  .admin-shell .admin-sidebar .admin-nav {
+    padding-top: 14px;
+    gap: 18px;
+  }
+
+  .admin-shell .admin-sidebar .admin-nav__group-label {
+    color: var(--v2-ink-3);
+  }
+
+  .admin-shell .admin-sidebar .admin-nav__link {
+    min-height: 40px;
+    padding: 8px 10px;
+    gap: 10px;
+    border-radius: 6px;
+    color: var(--v2-ink-2);
+    font-size: 14px;
+  }
+
+  .admin-shell .admin-sidebar .admin-nav .admin-nav__link.is-active {
+    background: var(--v2-ink);
+    color: var(--v2-bg);
+  }
+
+  .admin-shell .admin-sidebar .admin-nav .admin-nav__link.is-active .admin-nav__title,
+  .admin-shell .admin-sidebar .admin-nav .admin-nav__link.is-active .admin-nav__icon {
+    color: var(--v2-bg);
+  }
+
+  .admin-shell .admin-sidebar .admin-nav__icon {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    color: var(--v2-ink-3);
+  }
+
+  .admin-shell .admin-global-actions {
+    top: calc(6px + env(safe-area-inset-top, 0px));
+    right: var(--space-2);
+    gap: 2px;
+    padding: 3px;
+    border-radius: 8px;
+  }
+
+  .admin-shell .admin-global-action {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+  }
+
+  .admin-shell .admin-global-actions .v8-theme-menu {
+    width: min(272px, calc(100vw - 16px));
+  }
+
+  .admin-shell .admin-main {
+    padding: calc(58px + env(safe-area-inset-top, 0px)) 12px 16px;
+  }
+
+  .admin-shell .admin-page__title {
+    font-size: 21px;
+  }
+
+  .admin-shell .admin-create-fab {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .admin-login .admin-login__card {
+    padding: 22px 18px;
+  }
+}

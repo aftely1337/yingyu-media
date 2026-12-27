@@ -1,0 +1,542 @@
+/* ==========================================================================
+   91 · V8 中性黑白视觉 · 短视频（作用域覆盖）
+   --------------------------------------------------------------------------
+   - 沉浸式全屏、画面上的暗色渐变叠层与白色文字保持原样，保证画面叠层可读；
+     上下滑动 / 滚轮 / 键盘切换、暂停、进度拖动与点赞（含双击心形）逻辑不改。
+   - 视频舞台内统一使用 V8 深色中性令牌：底 #0a0a0a、面 #141413、弹层 #1a1a19、
+     文字 #f2f2ef / #bdbdb8 / #858580，强调色只用于进度、选中与点赞状态
+     （#f27a5c，替换旧的粉色 #ff4060 与银灰 #e1e4e8）。
+   - 桌面端舞台之外的页面与侧栏、分页器、右侧操作栏跟随当前深浅主题
+     （浅色为 V8 浅灰底 + 深色墨字，深色为 V8 纯黑底 + 浅色墨字）；
+     视频卡片本身始终是深色舞台，与 V8 前台播放器一致。
+   - 去掉旧的衬线标语与渐变分隔线装饰；选择器统一以 .shorts-page 限定，
+     优先级高于 shorts.css / shorts-desktop.css，不修改原文件。
+   ========================================================================== */
+
+html .shorts-page {
+  /* 舞台（视频画面及其上叠层）固定使用 V8 深色中性令牌 */
+  --shorts-bg-page: #0a0a0a;
+  --shorts-bg-surface: #141413;
+  --shorts-bg-elevated: #1a1a19;
+  --shorts-bg-hover: #242422;
+  --shorts-bg-active: #2c2c2a;
+  --shorts-text-muted: #bdbdb8;
+  --shorts-accent: #f27a5c;
+  --shorts-text-on-accent: #0a0a0a;
+
+  /* 舞台内专用别名（供叠层 / 控件使用，不随页面主题变浅） */
+  --shorts-stage-bg: #0a0a0a;
+  --shorts-stage-surface: #141413;
+  --shorts-stage-elevated: #1a1a19;
+  --shorts-stage-line: #2c2c2a;
+  --shorts-stage-ink: #f2f2ef;
+  --shorts-stage-ink-2: #bdbdb8;
+  --shorts-stage-ink-3: #858580;
+  --shorts-stage-accent: #f27a5c;
+  --shorts-stage-on-accent: #0a0a0a;
+  --shorts-stage-danger: #e07b70;
+
+  font-family: var(--v2-font-sans);
+  color: var(--shorts-stage-ink);
+}
+
+/* 舞台暗部渐变与文字：保持原有对比度，不引入额外装饰色 */
+.shorts-page .shorts-slide__title {
+  color: #fff;
+  font-family: var(--v2-font-sans);
+  text-shadow: 0 1px 4px rgb(0 0 0 / 45%);
+}
+
+.shorts-page .shorts-header__tab {
+  font-family: var(--v2-font-sans);
+}
+
+.shorts-page .shorts-header__tab[aria-selected="true"]::after {
+  background: var(--shorts-stage-accent);
+}
+
+.shorts-page .shorts-display-mode__button[aria-pressed="true"] {
+  color: #fff;
+  background: rgb(255 255 255 / 16%);
+}
+
+/* 点赞与双击心形：旧的 #ff4060 粉色改为 V8 强调色 */
+.shorts-page .shorts-slide__action.is-liked {
+  color: var(--shorts-stage-accent);
+}
+
+.shorts-page .shorts-slide__heart-burst {
+  color: var(--shorts-stage-accent);
+  filter: drop-shadow(0 4px 16px rgb(242 122 92 / 55%));
+}
+
+.shorts-page .shorts-slide__playback-error > svg {
+  color: var(--shorts-stage-danger);
+}
+
+.shorts-page .shorts-slide__playback-error,
+.shorts-page .shorts-slide__processing {
+  border: 1px solid var(--shorts-stage-line);
+  background: rgb(10 10 10 / 84%);
+  color: var(--shorts-stage-ink);
+}
+
+.shorts-page .shorts-slide__progress-fill,
+.shorts-page .shorts-slide__progress.is-scrubbing .shorts-slide__progress-fill {
+  background: var(--shorts-stage-accent);
+  box-shadow: none;
+}
+
+.shorts-page .shorts-slide__progress.is-scrubbing .shorts-slide__progress-fill {
+  box-shadow: 0 0 8px rgb(242 122 92 / 35%);
+}
+
+.shorts-page .shorts-drive-badge {
+  font-family: var(--v2-font-sans);
+}
+
+/* 空态 / 加载：手机端叠在深色舞台上保持浅字；桌面端由下方规则改为跟随主题 */
+.shorts-page .shorts-empty {
+  color: rgb(255 255 255 / 85%);
+  font-family: var(--v2-font-sans);
+}
+
+.shorts-page .shorts-empty__visual .admin-empty-visual__media {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 10%);
+  color: rgb(255 255 255 / 78%);
+}
+
+.shorts-page .shorts-empty__visual .admin-empty-visual__text {
+  color: rgb(255 255 255 / 72%);
+  font-size: 12.5px;
+}
+
+.shorts-page .shorts-empty__link {
+  color: var(--shorts-stage-ink);
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 8%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 手机顶部悬浮提示 / 复制提示 */
+.shorts-page .shorts-hud-toast {
+  border: 1px solid var(--shorts-stage-line);
+  background: rgb(26 26 25 / 92%);
+  color: var(--shorts-stage-ink);
+  font-family: var(--v2-font-sans);
+}
+
+.shorts-page .shorts-hud-toast.is-copy {
+  border: 1px solid var(--shorts-stage-line);
+  border-radius: 8px;
+  background: var(--shorts-stage-elevated);
+  color: var(--shorts-stage-ink);
+}
+
+/* 桌面端：舞台外层与侧栏跟随 V8 深浅主题，视频卡片保持深色舞台 */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  html .shorts-page {
+    --shorts-desktop-background: var(--v2-bg);
+    color: var(--v2-ink-2);
+    background: var(--v2-bg);
+  }
+
+  .shorts-page .shorts-desktop-sidebar {
+    padding: 20px 12px;
+    background: transparent;
+    border-right: 0;
+  }
+
+  .shorts-page .shorts-desktop-brand {
+    justify-content: flex-start;
+    gap: 10px;
+    margin: 0 0 22px;
+    padding: 2px 8px 16px;
+    border-bottom: 1px solid var(--v2-line-soft);
+  }
+
+  .shorts-page .shorts-desktop-brand__mark {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border-radius: 5px;
+    background: var(--v2-ink);
+    color: var(--v2-bg);
+    font-family: var(--v2-font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .shorts-page .shorts-desktop-brand__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .shorts-page .shorts-desktop-brand__copy b {
+    color: var(--v2-ink);
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .shorts-page .shorts-desktop-brand__copy em {
+    color: var(--v2-ink-3);
+    font-size: 11.5px;
+    font-style: normal;
+    line-height: 1.3;
+  }
+
+  .shorts-page .shorts-desktop-nav {
+    gap: 2px;
+  }
+
+  .shorts-page .shorts-desktop-nav a,
+  .shorts-page .shorts-desktop-nav .shorts-header__tab {
+    height: 36px;
+    min-height: 36px;
+    padding: 7px 10px;
+    gap: 10px;
+    border-radius: 6px;
+    color: var(--v2-ink-2);
+    font-family: var(--v2-font-sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-shadow: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .shorts-page .shorts-desktop-nav > a > svg,
+  .shorts-page .shorts-desktop-nav .shorts-header__tab > svg {
+    width: 18px;
+    height: 18px;
+    color: var(--v2-ink-3);
+  }
+
+  .shorts-page .shorts-desktop-nav .shorts-header__tab[aria-selected="true"] {
+    background: var(--v2-ink);
+    color: var(--v2-bg);
+    font-weight: 600;
+  }
+
+  .shorts-page .shorts-desktop-nav .shorts-header__tab[aria-selected="true"] svg {
+    color: var(--v2-bg);
+  }
+
+  .shorts-page .shorts-desktop-nav__divider {
+    height: 1px;
+    margin: 12px 8px;
+    background: var(--v2-line-soft);
+  }
+
+  .shorts-page .shorts-desktop-tab-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .shorts-page .shorts-slide {
+    background: var(--v2-bg);
+  }
+
+  .shorts-page .shorts-slide__player {
+    border: 1px solid var(--v2-line-soft);
+    border-radius: 10px;
+    background: var(--shorts-stage-bg);
+  }
+
+  .shorts-page .shorts-slide__title {
+    color: var(--shorts-stage-ink);
+  }
+
+  /* 右侧操作栏位于舞台外的页面底色上，跟随主题取色 */
+  .shorts-page .shorts-slide__action {
+    color: var(--v2-ink);
+  }
+
+  .shorts-page .shorts-slide__action svg {
+    filter: none;
+  }
+
+  .shorts-page .shorts-slide__action-label {
+    color: var(--v2-ink-2);
+    font-family: var(--v2-font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    text-shadow: none;
+  }
+
+  .shorts-page .shorts-slide__action.is-liked,
+  .shorts-page .shorts-slide__action.is-liked .shorts-slide__action-label {
+    color: var(--v2-accent);
+  }
+
+  .shorts-page .shorts-drive-badge {
+    width: 44px;
+    height: 44px;
+    background: var(--v2-surface);
+    border: 1px solid var(--v2-line-strong);
+    color: var(--v2-ink);
+    text-shadow: none;
+    font-size: 10.5px;
+  }
+
+  .shorts-page .shorts-slide__pager {
+    border: 1px solid var(--v2-line);
+    border-radius: 999px;
+    background: var(--v2-surface);
+  }
+
+  .shorts-page .shorts-slide__pager button {
+    border-radius: 999px;
+    color: var(--v2-ink-3);
+  }
+
+  .shorts-page .shorts-slide__pager button:hover:enabled {
+    color: var(--v2-ink);
+    background: var(--v2-hover-bg);
+  }
+
+  /* 播放控制条在深色视频卡片内，保持浅字 */
+  .shorts-page .shorts-slide__controls {
+    color: var(--shorts-stage-ink-2);
+    font-family: var(--v2-font-sans);
+  }
+
+  .shorts-page .shorts-slide__clock {
+    color: var(--shorts-stage-ink);
+  }
+
+  .shorts-page .shorts-slide__controls button:hover,
+  .shorts-page .shorts-speed-menu > summary:hover {
+    background: rgb(255 255 255 / 10%);
+    color: var(--shorts-stage-ink);
+  }
+
+  .shorts-page .shorts-slide__control-settings {
+    gap: 10px;
+  }
+
+  .shorts-page .shorts-control-switch {
+    background: #3a3a38;
+  }
+
+  .shorts-page .shorts-control-switch::after {
+    background: var(--shorts-stage-ink);
+  }
+
+  .shorts-page .shorts-slide__controls [aria-checked="true"] .shorts-control-switch {
+    background: var(--shorts-stage-accent);
+  }
+
+  .shorts-page .shorts-slide__controls [aria-checked="true"] .shorts-control-switch::after {
+    background: var(--shorts-stage-bg);
+  }
+
+  .shorts-page .shorts-action-tooltip__content:not([hidden]),
+  .shorts-page .shorts-control-tooltip__content:not([hidden]),
+  .shorts-page .shorts-volume-control__panel,
+  .shorts-page .shorts-speed-menu__panel {
+    border: 1px solid var(--shorts-stage-line);
+    background: var(--shorts-stage-elevated);
+    color: var(--shorts-stage-ink);
+  }
+
+  .shorts-page .shorts-action-tooltip__content:not([hidden]),
+  .shorts-page .shorts-control-tooltip__content:not([hidden]) {
+    font-family: var(--v2-font-sans);
+  }
+
+  .shorts-page .shorts-action-tooltip__arrow {
+    color: var(--shorts-stage-elevated);
+  }
+
+  .shorts-page .shorts-speed-menu__panel button[aria-checked="true"],
+  .shorts-page .shorts-speed-menu__panel button:hover {
+    background: rgb(242 242 239 / 10%);
+  }
+
+  .shorts-page .shorts-volume-control__value {
+    color: var(--shorts-stage-ink-3);
+  }
+
+  .shorts-page .shorts-volume-control__track {
+    background: rgb(255 255 255 / 24%);
+  }
+
+  .shorts-page .shorts-volume-control__track > span::after {
+    background: var(--shorts-stage-ink);
+  }
+
+  .shorts-page .shorts-slide__paused-icon {
+    color: var(--shorts-stage-ink);
+  }
+
+  .shorts-page .shorts-slide__progress-time,
+  .shorts-page .shorts-keyboard-seek-time {
+    border: 1px solid var(--shorts-stage-line);
+    background: rgb(26 26 25 / 94%);
+    color: var(--shorts-stage-ink);
+    font-family: var(--v2-font-sans);
+  }
+
+  .shorts-page .shorts-slide__progress-hover-time {
+    border: 1px solid var(--shorts-stage-line);
+    background: rgb(26 26 25 / 94%);
+    color: var(--shorts-stage-ink);
+    font-family: var(--v2-font-sans);
+  }
+
+  /* 桌面空态 / 加载位于页面底色上，跟随主题取色 */
+  .shorts-page .shorts-empty {
+    color: var(--v2-ink-3);
+  }
+
+  .shorts-page .shorts-empty__visual .admin-empty-visual__media {
+    background: var(--v2-surface-2);
+    color: var(--v2-ink-3);
+  }
+
+  .shorts-page .shorts-empty__visual .admin-empty-visual__text {
+    color: var(--v2-ink-3);
+  }
+
+  .shorts-page .shorts-loading .shorts-slide__loading-spinner {
+    border-color: var(--v2-line);
+    border-top-color: var(--v2-ink);
+  }
+
+  .shorts-page .shorts-empty__link {
+    color: var(--v2-ink-2);
+    border: 1px solid var(--v2-line);
+    border-radius: 6px;
+    background: var(--v2-surface);
+  }
+
+  /* 桌面端焦点环：舞台外跟随主题，舞台内保持浅色 */
+  .shorts-page .shorts-desktop-sidebar :is(button, a):focus-visible,
+  .shorts-page .shorts-slide__actions :is(button, a):focus-visible,
+  .shorts-page .shorts-slide__pager button:focus-visible {
+    outline: 2px solid var(--v2-ink);
+    outline-offset: 3px;
+  }
+
+  .shorts-page .shorts-slide__controls :is(button, summary):focus-visible,
+  .shorts-page .shorts-volume-control__range:has(input:focus-visible) {
+    outline: 2px solid var(--shorts-stage-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* 原生全屏时：操作栏叠在深色画面上，改回舞台浅色令牌，保证叠层可读 */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .shorts-page[data-fullscreen="true"] .shorts-slide__action {
+    color: var(--shorts-stage-ink);
+  }
+
+  .shorts-page[data-fullscreen="true"] .shorts-slide__action svg {
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
+  }
+
+  .shorts-page[data-fullscreen="true"] .shorts-slide__action-label {
+    color: var(--shorts-stage-ink);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 50%);
+  }
+
+  .shorts-page[data-fullscreen="true"] .shorts-slide__action.is-liked,
+  .shorts-page[data-fullscreen="true"] .shorts-slide__action.is-liked .shorts-slide__action-label {
+    color: var(--shorts-stage-accent);
+  }
+
+  .shorts-page[data-fullscreen="true"] .shorts-drive-badge {
+    background: rgb(0 0 0 / 22%);
+    border: 2px solid rgb(255 255 255 / 85%);
+    color: #fff;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  }
+
+  .shorts-page[data-fullscreen="true"] .shorts-slide__actions :is(button, a):focus-visible {
+    outline-color: var(--shorts-stage-ink);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shorts-page[data-fullscreen="true"] .shorts-slide__action:hover {
+    color: #fff;
+  }
+
+  .shorts-page[data-fullscreen="true"] .shorts-slide__action.is-liked:hover {
+    color: var(--shorts-stage-accent);
+  }
+
+  .shorts-page[data-fullscreen="true"] .shorts-drive-badge:hover {
+    background: rgb(255 255 255 / 14%);
+    border-color: rgb(255 255 255 / 38%);
+    color: #fff;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 1199px) and (hover: hover) and (pointer: fine) {
+  .shorts-page .shorts-desktop-brand {
+    justify-content: center;
+    padding: 0 0 14px;
+  }
+
+  .shorts-page .shorts-desktop-brand__copy {
+    display: none;
+  }
+
+  .shorts-page .shorts-desktop-nav a,
+  .shorts-page .shorts-desktop-nav .shorts-header__tab {
+    height: 52px;
+    min-height: 52px;
+    padding: 6px 0;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shorts-page .shorts-desktop-nav a:hover,
+  .shorts-page .shorts-desktop-nav .shorts-header__tab:hover {
+    background: var(--v2-hover-bg);
+    color: var(--v2-ink);
+  }
+
+  .shorts-page .shorts-desktop-nav .shorts-header__tab[aria-selected="true"]:hover {
+    background: var(--v2-ink);
+    color: var(--v2-bg);
+  }
+
+  .shorts-page .shorts-slide__action:hover {
+    color: var(--v2-ink);
+  }
+
+  .shorts-page .shorts-slide__action.is-liked:hover {
+    color: var(--v2-accent);
+  }
+
+  .shorts-page .shorts-drive-badge:hover {
+    background: var(--v2-hover-bg);
+    border-color: var(--v2-ink);
+    color: var(--v2-ink);
+  }
+
+  .shorts-page .shorts-empty__link:hover {
+    background: var(--v2-surface-2);
+  }
+}

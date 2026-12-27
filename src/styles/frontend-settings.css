@@ -1,0 +1,54 @@
+.frontend-settings__repository {
+  display: grid;
+  gap: 7px;
+  width: 320px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.frontend-settings__repository input {
+  width: 100%;
+  min-width: 0;
+}
+
+.frontend-settings__current {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+.frontend-settings__identity {
+  color: var(--text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.frontend-settings__current button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.frontend-settings__message {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.frontend-settings__message.is-error {
+  color: var(--danger);
+}
+
+@media (max-width: 640px) {
+  .frontend-settings__repository {
+    width: 100%;
+  }
+
+  .frontend-settings__current {
+    justify-content: flex-start;
+  }
+}
